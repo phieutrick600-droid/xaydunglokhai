@@ -1,0 +1,17 @@
+# Moi truong Python / PyCharm
+.venv/
+venv/
+__pycache__/
+*.pyc
+.idea/
+
+# KHONG BAO GIO dua len GitHub: khoa bi mat va mat khau
+*.json
+.env
+*.env
+
+# File sao luu, script dung mot lan tren may
+*.bak
+migrate_db.py
+check_dev_db.py
+inspect_dev_db.py
