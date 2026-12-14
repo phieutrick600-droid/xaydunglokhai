@@ -14,17 +14,42 @@
         .nav-pills .nav-link { color: #495057; font-weight: 500; }
         .table-hover tbody tr:hover { background-color: #f1f5f9; }
         .header-title { color: #ffc107; font-weight: bold; letter-spacing: 1px; }
+        .kpi-card { border-left: 4px solid #0d6efd; }
+        .kpi-card .kpi-value { font-size: 1.6rem; font-weight: 700; color: #1a252f; }
+        .kpi-card .kpi-label { color: #6c757d; font-size: .9rem; }
+
+        /* ---- Dien thoai / man hinh nho ---- */
+        #mainTabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        #mainTabs .nav-link { white-space: nowrap; }
+        .table-responsive table { min-width: 560px; }
+        @media (max-width: 767.98px) {
+            .navbar .header-title { font-size: 1.1rem !important; }
+            .navbar .container-fluid { flex-wrap: wrap; gap: 6px; }
+            .card { margin-bottom: 12px; }
+            .kpi-card .kpi-value { font-size: 1.2rem; }
+            .table { font-size: .875rem; }
+        }
     </style>
 </head>
 <body>
 
-<nav class="navbar navbar-dark mb-4 px-4">
+{% set role = session.get('role') %}
+{% set is_admin = role == 'admin' %}
+{% if role == 'admin' %}
+    {% set default_tab = 'company' %}
+{% elif role == 'chairman' %}
+    {% set default_tab = 'overview' %}
+{% else %}
+    {% set default_tab = 'project' %}
+{% endif %}
+
+<nav class="navbar navbar-dark mb-3 mb-md-4 px-2 px-md-4">
     <div class="container-fluid d-flex justify-content-between align-items-center">
         <div>
             <span class="navbar-brand mb-0 h1 fs-3 header-title">
                 <i class="fa-solid fa-city me-2"></i>LÒ KHẢI CONSTRUCTION
             </span>
-            <span class="text-light small ms-2">Hệ Thống Quản Lý Doanh Nghiệp & Xây Dựng</span>
+            <span class="text-light small ms-2 d-none d-md-inline">Hệ Thống Quản Lý Doanh Nghiệp & Xây Dựng</span>
         </div>
 
         <div class="text-white small">
@@ -35,39 +60,147 @@
     </div>
 </nav>
 
-<div class="container-fluid px-4">
-    <ul class="nav nav-pills mb-4 bg-white p-2 rounded card flex-row" id="mainTabs" role="tablist">
+<div class="container-fluid px-3 px-md-4">
+
+    <ul class="nav nav-pills mb-4 bg-white p-2 rounded card flex-row"
+        id="mainTabs" role="tablist">
+
+        <!-- CHAIRMAN: TONG QUAN, BAO CAO -->
+        {% if role == 'chairman' %}
         <li class="nav-item">
-            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-company" onclick="loadCompany()">
-                <i class="fa-solid fa-building me-1"></i> Quản Lý Công Ty
+            <button class="nav-link {% if default_tab == 'overview' %}active{% endif %}"
+                    data-bs-toggle="pill" data-bs-target="#tab-overview" onclick="loadOverview()">
+                <i class="fa-solid fa-chart-pie me-1"></i> Tổng Quan
             </button>
         </li>
         <li class="nav-item">
-            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-dept" onclick="loadDept()">
-                <i class="fa-solid fa-sitemap me-1"></i> Quản Lý Phòng Ban
+            <button class="nav-link" data-bs-toggle="pill"
+                    data-bs-target="#tab-reports" onclick="loadReports()">
+                <i class="fa-solid fa-chart-column me-1"></i> Báo Cáo
             </button>
         </li>
+        {% endif %}
+
+        <!-- ADMIN: QUAN LY CONG TY / CHAIRMAN: CHI XEM -->
+        {% if role in ['admin', 'chairman'] %}
         <li class="nav-item">
-            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-project" onclick="loadProject()">
-                <i class="fa-solid fa-helmet-safety me-1"></i> Quản Lý Công Trình
+            <button class="nav-link {% if default_tab == 'company' %}active{% endif %}"
+                    data-bs-toggle="pill" data-bs-target="#tab-company" onclick="loadCompany()">
+                <i class="fa-solid fa-building me-1"></i>
+                {% if is_admin %}Quản Lý Công Ty{% else %}Công Ty{% endif %}
             </button>
         </li>
+        {% endif %}
+
+        <!-- ADMIN VA DIRECTOR: PHONG BAN -->
+        {% if role in ['admin', 'director'] %}
         <li class="nav-item">
-            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-item" onclick="loadItem()">
-                <i class="fa-solid fa-list-check me-1"></i> Quản Lý Hạng Mục
+            <button class="nav-link" data-bs-toggle="pill"
+                    data-bs-target="#tab-dept" onclick="loadDept()">
+                <i class="fa-solid fa-sitemap me-1"></i>
+                {% if is_admin %}Quản Lý Phòng Ban{% else %}Phòng Ban{% endif %}
             </button>
         </li>
+        {% endif %}
+
+        <!-- ADMIN, DIRECTOR, EMPLOYEE: CONG TRINH -->
+        {% if role in ['admin', 'director', 'employee'] %}
         <li class="nav-item">
-            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-search" onclick="loadSearchDropdown()">
+            <button class="nav-link {% if default_tab == 'project' %}active{% endif %}"
+                    data-bs-toggle="pill"
+                    data-bs-target="#tab-project" onclick="loadProject()">
+                <i class="fa-solid fa-helmet-safety me-1"></i>
+                {% if is_admin %}Quản Lý Công Trình{% else %}Công Trình{% endif %}
+            </button>
+        </li>
+        {% endif %}
+
+        <!-- ADMIN, DIRECTOR, EMPLOYEE: HANG MUC -->
+        {% if role in ['admin', 'director', 'employee'] %}
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="pill"
+                    data-bs-target="#tab-item" onclick="loadItem()">
+                <i class="fa-solid fa-list-check me-1"></i>
+                {% if is_admin %}Quản Lý Hạng Mục{% else %}Hạng Mục{% endif %}
+            </button>
+        </li>
+        {% endif %}
+
+        <!-- TAT CA CAC VAI TRO: TRA CUU -->
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="pill"
+                    data-bs-target="#tab-search" onclick="loadSearchDropdown()">
                 <i class="fa-solid fa-magnifying-glass me-1"></i> Tra Cứu Hạng Mục
             </button>
         </li>
+
+        <!-- ADMIN: QUAN LY NGUOI DUNG -->
+        {% if is_admin %}
+        <li class="nav-item">
+            <button class="nav-link" data-bs-toggle="pill"
+                    data-bs-target="#tab-users" onclick="loadAdminUsers()">
+                <i class="fa-solid fa-users-gear me-1"></i> Quản Lý Người Dùng
+            </button>
+        </li>
+        {% endif %}
+
     </ul>
 
     <div class="tab-content">
-        <!-- TAB CÔNG TY -->
-        <div class="tab-pane fade show active" id="tab-company">
+
+        <!-- TAB TONG QUAN - CHU TICH -->
+        {% if role == 'chairman' %}
+        <div class="tab-pane fade {% if default_tab == 'overview' %}show active{% endif %}" id="tab-overview">
+            <div class="row g-3 mb-1" id="overview-kpis">
+                <div class="col-12 text-center text-muted">Đang tải tổng quan...</div>
+            </div>
             <div class="row">
+                <div class="col-md-5">
+                    <div class="card p-3">
+                        <h5 class="card-title"><i class="fa-solid fa-chart-pie"></i> Công Trình Theo Trạng Thái</h5>
+                        <div id="overview-status" class="mt-2"></div>
+                    </div>
+                </div>
+                <div class="col-md-7">
+                    <div class="card p-3">
+                        <h5 class="card-title"><i class="fa-solid fa-gauge-high"></i> Tiến Độ Công Trình</h5>
+                        <div id="overview-progress" class="mt-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB BAO CAO - CHU TICH -->
+        <div class="tab-pane fade" id="tab-reports">
+            <div class="card p-3">
+                <h5 class="card-title"><i class="fa-solid fa-building"></i> Báo Cáo Theo Công Ty</h5>
+                <div class="table-responsive"><table class="table table-hover mt-2">
+                    <thead class="table-light">
+                        <tr><th>Mã CTY</th><th>Tên Công Ty</th><th class="text-end">Phòng Ban</th><th class="text-end">Công Trình</th><th class="text-end">Kinh Phí Hạng Mục (VNĐ)</th></tr>
+                    </thead>
+                    <tbody id="tbl-report-company"></tbody>
+                </table></div>
+            </div>
+            <div class="card p-3">
+                <h5 class="card-title"><i class="fa-solid fa-helmet-safety"></i> Báo Cáo Theo Công Trình</h5>
+                <div class="table-responsive"><table class="table table-hover mt-2">
+                    <thead class="table-light">
+                        <tr><th>Mã CT</th><th>Tên Công Trình</th><th>Công Ty</th><th>Trạng Thái</th><th class="text-end">Hạng Mục</th><th class="text-end">Kinh Phí (VNĐ)</th><th class="text-end">Tiến Độ TB</th></tr>
+                    </thead>
+                    <tbody id="tbl-report-project"></tbody>
+                    <tfoot>
+                        <tr class="fw-bold"><td colspan="5">Tổng cộng</td><td class="text-end" id="report-total-budget">0</td><td></td></tr>
+                    </tfoot>
+                </table></div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- TAB CÔNG TY -->
+        {% if role in ['admin', 'chairman'] %}
+        <div class="tab-pane fade {% if default_tab == 'company' %}show active{% endif %}" id="tab-company">
+            <div class="row">
+                {% if is_admin %}
                 <div class="col-md-4">
                     <div class="card p-3">
                         <h5 class="card-title text-primary" id="title-company"><i class="fa-solid fa-circle-plus"></i> Thêm/Sửa Công Ty</h5>
@@ -84,23 +217,27 @@
                         </form>
                     </div>
                 </div>
-                <div class="col-md-8">
+                {% endif %}
+                <div class="{% if is_admin %}col-md-8{% else %}col-12{% endif %}">
                     <div class="card p-3">
                         <h5 class="card-title"><i class="fa-solid fa-table"></i> Danh Sách Công Ty</h5>
-                        <table class="table table-hover mt-2">
+                        <div class="table-responsive"><table class="table table-hover mt-2">
                             <thead class="table-light">
-                                <tr><th>Mã CTY</th><th>Tên CTY</th><th>Địa Chỉ</th><th>SĐT</th><th>Đại Diện</th><th>Thao Tác</th></tr>
+                                <tr><th>Mã CTY</th><th>Tên CTY</th><th>Địa Chỉ</th><th>SĐT</th><th>Đại Diện</th>{% if is_admin %}<th>Thao Tác</th>{% endif %}</tr>
                             </thead>
                             <tbody id="tbl-company"></tbody>
-                        </table>
+                        </table></div>
                     </div>
                 </div>
             </div>
         </div>
+        {% endif %}
 
         <!-- TAB PHÒNG BAN -->
+        {% if role in ['admin', 'director'] %}
         <div class="tab-pane fade" id="tab-dept">
             <div class="row">
+                {% if is_admin %}
                 <div class="col-md-4">
                     <div class="card p-3">
                         <h5 class="card-title text-primary" id="title-dept"><i class="fa-solid fa-circle-plus"></i> Thêm/Sửa Phòng Ban</h5>
@@ -117,23 +254,27 @@
                         </form>
                     </div>
                 </div>
-                <div class="col-md-8">
+                {% endif %}
+                <div class="{% if is_admin %}col-md-8{% else %}col-12{% endif %}">
                     <div class="card p-3">
                         <h5 class="card-title"><i class="fa-solid fa-table"></i> Danh Sách Phòng Ban</h5>
-                        <table class="table table-hover mt-2">
+                        <div class="table-responsive"><table class="table table-hover mt-2">
                             <thead class="table-light">
-                                <tr><th>Mã PB</th><th>Tên Phòng Ban</th><th>Mã CTY</th><th>Trưởng Phòng</th><th>Nhân Sự</th><th>Thao Tác</th></tr>
+                                <tr><th>Mã PB</th><th>Tên Phòng Ban</th><th>Mã CTY</th><th>Trưởng Phòng</th><th>Nhân Sự</th>{% if is_admin %}<th>Thao Tác</th>{% endif %}</tr>
                             </thead>
                             <tbody id="tbl-dept"></tbody>
-                        </table>
+                        </table></div>
                     </div>
                 </div>
             </div>
         </div>
+        {% endif %}
 
         <!-- TAB CÔNG TRÌNH -->
-        <div class="tab-pane fade" id="tab-project">
+        {% if role in ['admin', 'director', 'employee'] %}
+        <div class="tab-pane fade {% if default_tab == 'project' %}show active{% endif %}" id="tab-project">
             <div class="row">
+                {% if is_admin %}
                 <div class="col-md-4">
                     <div class="card p-3">
                         <h5 class="card-title text-primary" id="title-project"><i class="fa-solid fa-circle-plus"></i> Thêm/Sửa Công Trình</h5>
@@ -142,8 +283,13 @@
                             <div class="mb-2"><label>Tên Công Trình</label><input type="text" id="p-name" class="form-control" required></div>
                             <div class="mb-2">
                                 <label for="p-cids">Các Công Ty Tham Gia</label>
-                                <select id="p-cids" class="form-select" multiple size="4" aria-describedby="p-cids-help"></select>
+                                <select id="p-cids" class="form-select" multiple size="4" aria-describedby="p-cids-help" onchange="renderProjectDeptOptions()"></select>
                                 <div id="p-cids-help" class="form-text">Giữ Ctrl (Windows) hoặc Command (Mac) để chọn nhiều công ty.</div>
+                            </div>
+                            <div class="mb-2">
+                                <label for="p-pids">Các Phòng Ban Tham Gia</label>
+                                <select id="p-pids" class="form-select" multiple size="5" aria-describedby="p-pids-help"></select>
+                                <div id="p-pids-help" class="form-text">Chỉ hiện phòng ban của các công ty đã chọn. Nhân viên thuộc phòng ban được chọn sẽ xem được công trình này.</div>
                             </div>
                             <div class="mb-2"><label>Địa Điểm</label><input type="text" id="p-loc" class="form-control"></div>
                             <div class="mb-2"><label>Chủ Đầu Tư</label><input type="text" id="p-owner" class="form-control"></div>
@@ -155,23 +301,27 @@
                         </form>
                     </div>
                 </div>
-                <div class="col-md-8">
+                {% endif %}
+                <div class="{% if is_admin %}col-md-8{% else %}col-12{% endif %}">
                     <div class="card p-3">
                         <h5 class="card-title"><i class="fa-solid fa-table"></i> Danh Sách Công Trình</h5>
-                        <table class="table table-hover mt-2">
+                        <div class="table-responsive"><table class="table table-hover mt-2">
                             <thead class="table-light">
-                                <tr><th>Mã CT</th><th>Tên Công Trình</th><th>Các Công Ty</th><th>Địa Điểm</th><th>Chủ Đầu Tư</th><th>Trạng Thái</th><th>Thao Tác</th></tr>
+                                <tr><th>Mã CT</th><th>Tên Công Trình</th><th>Các Công Ty</th><th>Phòng Ban</th><th>Địa Điểm</th><th>Chủ Đầu Tư</th><th>Trạng Thái</th>{% if is_admin %}<th>Thao Tác</th>{% endif %}</tr>
                             </thead>
                             <tbody id="tbl-project"></tbody>
-                        </table>
+                        </table></div>
                     </div>
                 </div>
             </div>
         </div>
+        {% endif %}
 
         <!-- TAB HẠNG MỤC -->
+        {% if role in ['admin', 'director', 'employee'] %}
         <div class="tab-pane fade" id="tab-item">
             <div class="row">
+                {% if is_admin %}
                 <div class="col-md-4">
                     <div class="card p-3">
                         <h5 class="card-title text-primary" id="title-item"><i class="fa-solid fa-circle-plus"></i> Thêm/Sửa Hạng Mục</h5>
@@ -188,19 +338,21 @@
                         </form>
                     </div>
                 </div>
-                <div class="col-md-8">
+                {% endif %}
+                <div class="{% if is_admin %}col-md-8{% else %}col-12{% endif %}">
                     <div class="card p-3">
                         <h5 class="card-title"><i class="fa-solid fa-table"></i> Danh Sách Hạng Mục</h5>
-                        <table class="table table-hover mt-2">
+                        <div class="table-responsive"><table class="table table-hover mt-2">
                             <thead class="table-light">
-                                <tr><th>Mã HM</th><th>Tên Hạng Mục</th><th>Mã CT</th><th>Kinh Phí</th><th>Tiến Độ</th><th>Thao Tác</th></tr>
+                                <tr><th>Mã HM</th><th>Tên Hạng Mục</th><th>Mã CT</th><th>Kinh Phí</th><th>Tiến Độ</th>{% if is_admin %}<th>Thao Tác</th>{% endif %}</tr>
                             </thead>
                             <tbody id="tbl-item"></tbody>
-                        </table>
+                        </table></div>
                     </div>
                 </div>
             </div>
         </div>
+        {% endif %}
 
         <!-- TAB TRA CỨU -->
         <div class="tab-pane fade" id="tab-search">
@@ -226,7 +378,7 @@
                             <h5 class="card-title mb-0"><i class="fa-solid fa-list-check"></i> Chi Tiết Hạng Mục Thi Công</h5>
                             <span class="badge bg-success fs-6" id="search-total-money">Tổng kinh phí: 0 VNĐ</span>
                         </div>
-                        <table class="table table-hover mt-2">
+                        <div class="table-responsive"><table class="table table-hover mt-2">
                             <thead class="table-light">
                                 <tr>
                                     <th>Tên Công Trình</th>
@@ -238,71 +390,159 @@
                             <tbody id="tbl-search-result">
                                 <tr><td colspan="4" class="text-center text-muted">Vui lòng chọn công ty để xem chi tiết</td></tr>
                             </tbody>
-                        </table>
+                        </table></div>
                     </div>
                 </div>
             </div>
         </div>
+
+        <!-- TAB QUAN LY NGUOI DUNG - CHI ADMIN -->
+        {% if is_admin %}
+        <div class="tab-pane fade" id="tab-users">
+
+            <div class="card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="card-title text-primary mb-0">
+                        <i class="fa-solid fa-users-gear me-2"></i>
+                        Quản Lý Tài Khoản
+                    </h5>
+
+                    <button class="btn btn-primary btn-sm"
+                            onclick="loadAdminUsers()">
+                        <i class="fa-solid fa-rotate me-1"></i>
+                        Làm mới
+                    </button>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Họ và tên</th>
+                                <th>Email</th>
+                                <th>Vai trò</th>
+                                <th>Công ty</th>
+                                <th>Phòng ban</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tbl-admin-users">
+                            <tr>
+                                <td colspan="7" class="text-center text-muted">
+                                    Nhấn Làm mới để tải danh sách tài khoản
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+        {% endif %}
 
     </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script>
+    const ROLE = {{ role | tojson }};
+    const IS_ADMIN = ROLE === 'admin';
+    const DEFAULT_TAB = {{ default_tab | tojson }};
+
     document.addEventListener("DOMContentLoaded", async function() {
-        await seedInitialData();
-        loadCompany();
+        if (IS_ADMIN) {
+            await seedInitialData();
+        }
+
+        if (DEFAULT_TAB === 'company') loadCompany();
+        else if (DEFAULT_TAB === 'overview') loadOverview();
+        else loadProject();
     });
 
-    // KHỞI TẠO DỮ LIỆU MẪU CÓ LIÊN KẾT MÃ CÔNG TY CHUẨN XÁC
+    // Chuyển dữ liệu thành văn bản an toàn trước khi hiển thị
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[char]);
+    }
+
+    function formatMoney(value) {
+        return Number(value || 0).toLocaleString('vi-VN');
+    }
+
+    // Gọi API trả về JSON; báo lỗi rõ ràng khi server từ chối
+    async function fetchJson(url, options) {
+        const response = await fetch(url, options);
+        let data = null;
+        try {
+            data = await response.json();
+        } catch (e) {
+            data = null;
+        }
+        if (!response.ok || (data && data.success === false)) {
+            throw new Error((data && data.message) || `Lỗi ${response.status}`);
+        }
+        return data;
+    }
+
+    async function postJson(url, body) {
+        return fetchJson(url, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(body)
+        });
+    }
+
+    function showTableMessage(tbodyId, colspan, message, cls = 'text-muted') {
+        const tbody = document.getElementById(tbodyId);
+        if (tbody) {
+            tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center ${cls}">${escapeHtml(message)}</td></tr>`;
+        }
+    }
+
+    // KHỞI TẠO DỮ LIỆU MẪU KHI DATABASE TRỐNG (CHỈ ADMIN)
     async function seedInitialData() {
         try {
-            let res = await fetch('/api/company');
-            let data = await res.json();
+            let data = await fetchJson('/api/company');
             if (data.length === 0) {
                 const sampleCompanies = [
                     { ma_cty: "CTY01", ten_cty: "Công ty Cổ phần Xây dựng Lò Khải", dia_chi: "Điện Biên", so_dien_thoai: "0865539242", nguoi_dai_dien: "Lò Văn Khải" },
                     { ma_cty: "CTY02", ten_cty: "Tập đoàn Xây dựng Đặt Hàng", dia_chi: "Hà Nội", so_dien_thoai: "0912345678", nguoi_dai_dien: "Nguyễn Văn A" }
                 ];
-                for (let c of sampleCompanies) {
-                    await fetch('/api/company', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(c) });
-                }
+                for (let c of sampleCompanies) await postJson('/api/company', c);
             }
 
-            res = await fetch('/api/department');
-            data = await res.json();
+            data = await fetchJson('/api/department');
             if (data.length === 0) {
                 const sampleDepts = [
                     { ma_pb: "PB01", ten_pb: "Phòng Kỹ Thuật & Thi Công", ma_cty: "CTY01", truong_phong: "Lò Văn Khải", so_nhan_su: 15 },
                     { ma_pb: "PB02", ten_pb: "Phòng Kế Hoạch - Tài Chính", ma_cty: "CTY01", truong_phong: "Trần Thị B", so_nhan_su: 8 }
                 ];
-                for (let d of sampleDepts) {
-                    await fetch('/api/department', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(d) });
-                }
+                for (let d of sampleDepts) await postJson('/api/department', d);
             }
 
-            res = await fetch('/api/project');
-            data = await res.json();
+            data = await fetchJson('/api/project');
             if (data.length === 0) {
                 const sampleProjects = [
-                    { ma_ct: "CT01", ten_ct: "Xây dựng Trường học Mường Thanh", dia_diem: "Điện Biên", chu_dau_tu: "Sở GD&ĐT Điện Biên", trang_thai: "Đang Thi Công", ma_cty: "CTY01" },
-                    { ma_ct: "CT02", ten_ct: "Cầu bê tông Kênh 1", dia_diem: "Sơn La", chu_dau_tu: "UBND Huyện", trang_thai: "Hoàn Thành", ma_cty: "CTY02" }
+                    { ma_ct: "CT01", ten_ct: "Xây dựng Trường học Mường Thanh", dia_diem: "Điện Biên", chu_dau_tu: "Sở GD&ĐT Điện Biên", trang_thai: "Đang Thi Công", ma_cty_list: ["CTY01"], ma_pb_list: ["PB01"] },
+                    { ma_ct: "CT02", ten_ct: "Cầu bê tông Kênh 1", dia_diem: "Sơn La", chu_dau_tu: "UBND Huyện", trang_thai: "Hoàn Thành", ma_cty_list: ["CTY02"], ma_pb_list: [] }
                 ];
-                for (let p of sampleProjects) {
-                    await fetch('/api/project', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(p) });
-                }
+                for (let p of sampleProjects) await postJson('/api/project', p);
             }
 
-            res = await fetch('/api/item');
-            data = await res.json();
+            data = await fetchJson('/api/item');
             if (data.length === 0) {
                 const sampleItems = [
                     { ma_hm: "HM01", ten_hm: "Thi công móng và phần ngầm", ma_ct: "CT01", kinh_phi: 500000000, tien_do: "100%" },
                     { ma_hm: "HM02", ten_hm: "Xây thô tầng 1 & tầng 2", ma_ct: "CT01", kinh_phi: 800000000, tien_do: "45%" }
                 ];
-                for (let i of sampleItems) {
-                    await fetch('/api/item', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(i) });
-                }
+                for (let i of sampleItems) await postJson('/api/item', i);
             }
         } catch(e) {
             console.error("Lỗi seed data:", e);
@@ -311,34 +551,42 @@
 
     // --- CÔNG TY ---
     let compData = [];
-    function loadCompany() {
-        fetch('/api/company').then(r=>r.json()).then(data=>{
+    async function loadCompany() {
+        try {
+            const data = await fetchJson('/api/company');
             compData = data;
-            let h = '';
-            data.forEach(c=>{
-                h += `<tr>
-                    <td><b>${c.ma_cty}</b></td><td>${c.ten_cty}</td><td>${c.dia_chi||''}</td><td>${c.so_dien_thoai||''}</td><td>${c.nguoi_dai_dien||''}</td>
-                    <td>
-                        <button class="btn btn-sm btn-warning me-1" onclick="editComp('${c.ma_cty}')"><i class="fa-solid fa-pen"></i> Sửa</button>
-                        <button class="btn btn-sm btn-danger" onclick="delComp('${c.ma_cty}')"><i class="fa-solid fa-trash"></i></button>
-                    </td>
-                </tr>`;
-            });
-            document.getElementById('tbl-company').innerHTML = h;
-        });
+            if (!data.length) {
+                return showTableMessage('tbl-company', IS_ADMIN ? 6 : 5, 'Chưa có công ty nào');
+            }
+            document.getElementById('tbl-company').innerHTML = data.map(c => `
+                <tr>
+                    <td><b>${escapeHtml(c.ma_cty)}</b></td><td>${escapeHtml(c.ten_cty)}</td><td>${escapeHtml(c.dia_chi)}</td><td>${escapeHtml(c.so_dien_thoai)}</td><td>${escapeHtml(c.nguoi_dai_dien)}</td>
+                    ${IS_ADMIN ? `<td>
+                        <button class="btn btn-sm btn-warning me-1" onclick="editComp('${escapeHtml(c.ma_cty)}')"><i class="fa-solid fa-pen"></i> Sửa</button>
+                        <button class="btn btn-sm btn-danger" onclick="delComp('${escapeHtml(c.ma_cty)}')"><i class="fa-solid fa-trash"></i></button>
+                    </td>` : ''}
+                </tr>`).join('');
+        } catch (e) {
+            showTableMessage('tbl-company', IS_ADMIN ? 6 : 5, e.message, 'text-danger');
+        }
     }
-    function saveCompany() {
+
+    async function saveCompany() {
         const body = {
-            ma_cty: document.getElementById('c-id').value,
-            ten_cty: document.getElementById('c-name').value,
+            ma_cty: document.getElementById('c-id').value.trim(),
+            ten_cty: document.getElementById('c-name').value.trim(),
             dia_chi: document.getElementById('c-addr').value,
             so_dien_thoai: document.getElementById('c-phone').value,
             nguoi_dai_dien: document.getElementById('c-rep').value
         };
         if(!body.ma_cty || !body.ten_cty) return alert("Vui lòng nhập Mã và Tên Công ty!");
-        fetch('/api/company', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) })
-        .then(r => r.json())
-        .then(()=>{ resetFormCompany(); loadCompany(); });
+        try {
+            await postJson('/api/company', body);
+            resetFormCompany();
+            loadCompany();
+        } catch (e) {
+            alert(e.message);
+        }
     }
     function editComp(id) {
         const c = compData.find(item => item.ma_cty === id);
@@ -355,40 +603,53 @@
         document.getElementById('c-id').disabled = false;
         document.getElementById('form-company').reset();
     }
-    function delComp(id) {
-        if(confirm("Xóa công ty này?")) fetch('/api/company/'+id, {method:'DELETE'}).then(()=>loadCompany());
+    async function delComp(id) {
+        if(!confirm("Xóa công ty này?")) return;
+        try {
+            await fetchJson('/api/company/' + encodeURIComponent(id), {method: 'DELETE'});
+            loadCompany();
+        } catch (e) {
+            alert(e.message);
+        }
     }
 
     // --- PHÒNG BAN ---
     let deptData = [];
-    function loadDept() {
-        fetch('/api/department').then(r=>r.json()).then(data=>{
+    async function loadDept() {
+        try {
+            const data = await fetchJson('/api/department');
             deptData = data;
-            let h = '';
-            data.forEach(d=>{
-                h += `<tr>
-                    <td><b>${d.ma_pb}</b></td><td>${d.ten_pb}</td><td>${d.ma_cty||''}</td><td>${d.truong_phong||''}</td><td>${d.so_nhan_su||0}</td>
-                    <td>
-                        <button class="btn btn-sm btn-warning me-1" onclick="editDept('${d.ma_pb}')"><i class="fa-solid fa-pen"></i> Sửa</button>
-                        <button class="btn btn-sm btn-danger" onclick="delDept('${d.ma_pb}')"><i class="fa-solid fa-trash"></i></button>
-                    </td>
-                </tr>`;
-            });
-            document.getElementById('tbl-dept').innerHTML = h;
-        });
+            if (!data.length) {
+                return showTableMessage('tbl-dept', IS_ADMIN ? 6 : 5, 'Chưa có phòng ban nào');
+            }
+            document.getElementById('tbl-dept').innerHTML = data.map(d => `
+                <tr>
+                    <td><b>${escapeHtml(d.ma_pb)}</b></td><td>${escapeHtml(d.ten_pb)}</td><td>${escapeHtml(d.ma_cty)}</td><td>${escapeHtml(d.truong_phong)}</td><td>${escapeHtml(d.so_nhan_su || 0)}</td>
+                    ${IS_ADMIN ? `<td>
+                        <button class="btn btn-sm btn-warning me-1" onclick="editDept('${escapeHtml(d.ma_pb)}')"><i class="fa-solid fa-pen"></i> Sửa</button>
+                        <button class="btn btn-sm btn-danger" onclick="delDept('${escapeHtml(d.ma_pb)}')"><i class="fa-solid fa-trash"></i></button>
+                    </td>` : ''}
+                </tr>`).join('');
+        } catch (e) {
+            showTableMessage('tbl-dept', IS_ADMIN ? 6 : 5, e.message, 'text-danger');
+        }
     }
-    function saveDept() {
+    async function saveDept() {
         const body = {
-            ma_pb: document.getElementById('d-id').value,
-            ten_pb: document.getElementById('d-name').value,
-            ma_cty: document.getElementById('d-cid').value,
+            ma_pb: document.getElementById('d-id').value.trim(),
+            ten_pb: document.getElementById('d-name').value.trim(),
+            ma_cty: document.getElementById('d-cid').value.trim(),
             truong_phong: document.getElementById('d-head').value,
             so_nhan_su: document.getElementById('d-staff').value
         };
         if(!body.ma_pb || !body.ten_pb) return alert("Vui lòng nhập Mã và Tên Phòng Ban!");
-        fetch('/api/department', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) })
-        .then(r => r.json())
-        .then(()=>{ resetFormDept(); loadDept(); });
+        try {
+            await postJson('/api/department', body);
+            resetFormDept();
+            loadDept();
+        } catch (e) {
+            alert(e.message);
+        }
     }
     function editDept(id) {
         const d = deptData.find(item => item.ma_pb === id);
@@ -405,57 +666,117 @@
         document.getElementById('d-id').disabled = false;
         document.getElementById('form-dept').reset();
     }
-    function delDept(id) {
-        if(confirm("Xóa phòng ban này?")) fetch('/api/department/'+id, {method:'DELETE'}).then(()=>loadDept());
+    async function delDept(id) {
+        if(!confirm("Xóa phòng ban này?")) return;
+        try {
+            await fetchJson('/api/department/' + encodeURIComponent(id), {method: 'DELETE'});
+            loadDept();
+        } catch (e) {
+            alert(e.message);
+        }
     }
 
     // --- CÔNG TRÌNH ---
     let projData = [];
-    async function loadProject() {
-        const [projectResponse, companyResponse] = await Promise.all([
-            fetch('/api/project'),
-            fetch('/api/company')
-        ]);
-        const data = await projectResponse.json();
-        compData = await companyResponse.json();
-        const companySelect = document.getElementById('p-cids');
-        companySelect.innerHTML = compData.map(c =>
-            `<option value="${c.ma_cty}">${c.ma_cty} - ${c.ten_cty}</option>`
-        ).join('');
+    let projDeptAll = [];   // phòng ban dùng cho form công trình (admin)
 
-        {
+    function labelCompanies(ids) {
+        return (ids || []).map(id => {
+            const company = compData.find(c => c.ma_cty === id);
+            return company ? `${company.ma_cty} - ${company.ten_cty}` : id;
+        }).join(', ');
+    }
+
+    function labelDepartments(ids) {
+        return (ids || []).map(id => {
+            const dept = projDeptAll.find(d => d.ma_pb === id);
+            return dept ? `${dept.ma_pb} - ${dept.ten_pb}` : id;
+        }).join(', ');
+    }
+
+    // Hiện các phòng ban thuộc những công ty đang được chọn trong form
+    function renderProjectDeptOptions(selectedIds) {
+        const deptSelect = document.getElementById('p-pids');
+        if (!deptSelect) return;
+
+        const keep = selectedIds || Array.from(deptSelect.selectedOptions).map(o => o.value);
+        const companyIds = Array.from(document.getElementById('p-cids').selectedOptions).map(o => o.value);
+        const depts = projDeptAll.filter(d => companyIds.includes(d.ma_cty));
+
+        if (!depts.length) {
+            deptSelect.innerHTML = '<option disabled>-- Chọn công ty trước --</option>';
+            return;
+        }
+
+        deptSelect.innerHTML = depts.map(d =>
+            `<option value="${escapeHtml(d.ma_pb)}" ${keep.includes(d.ma_pb) ? 'selected' : ''}>${escapeHtml(d.ma_cty)} / ${escapeHtml(d.ma_pb)} - ${escapeHtml(d.ten_pb)}</option>`
+        ).join('');
+    }
+
+    async function loadProject() {
+        const colspan = IS_ADMIN ? 8 : 7;
+        try {
+            const [data, companies, departments] = await Promise.all([
+                fetchJson('/api/project'),
+                fetchJson('/api/company'),
+                fetchJson('/api/department')
+            ]);
             projData = data;
-            let h = '';
-            data.forEach(p=>{
+            compData = companies;
+            projDeptAll = departments;
+
+            // Form chỉ có với Admin
+            const companySelect = document.getElementById('p-cids');
+            if (companySelect) {
+                const selected = Array.from(companySelect.selectedOptions).map(o => o.value);
+                companySelect.innerHTML = compData.map(c =>
+                    `<option value="${escapeHtml(c.ma_cty)}" ${selected.includes(c.ma_cty) ? 'selected' : ''}>${escapeHtml(c.ma_cty)} - ${escapeHtml(c.ten_cty)}</option>`
+                ).join('');
+                renderProjectDeptOptions();
+            }
+
+            if (!data.length) {
+                const msg = ROLE === 'employee'
+                    ? 'Phòng ban của bạn chưa được gán vào công trình nào. Vui lòng liên hệ Admin.'
+                    : 'Chưa có công trình nào';
+                return showTableMessage('tbl-project', colspan, msg);
+            }
+
+            document.getElementById('tbl-project').innerHTML = data.map(p => {
                 const companyIds = p.ma_cty_list || (p.ma_cty ? [p.ma_cty] : []);
-                const companyLabels = companyIds.map(id => {
-                    const company = compData.find(c => c.ma_cty === id);
-                    return company ? `${company.ma_cty} - ${company.ten_cty}` : id;
-                }).join(', ');
-                h += `<tr>
-                    <td><b>${p.ma_ct}</b></td><td>${p.ten_ct}</td><td>${companyLabels}</td><td>${p.dia_diem||''}</td><td>${p.chu_dau_tu||''}</td><td>${p.trang_thai||''}</td>
-                    <td>
-                        <button class="btn btn-sm btn-warning me-1" onclick="editProj('${p.ma_ct}')"><i class="fa-solid fa-pen"></i> Sửa</button>
-                        <button class="btn btn-sm btn-danger" onclick="delProj('${p.ma_ct}')"><i class="fa-solid fa-trash"></i></button>
-                    </td>
+                return `<tr>
+                    <td><b>${escapeHtml(p.ma_ct)}</b></td><td>${escapeHtml(p.ten_ct)}</td>
+                    <td>${escapeHtml(labelCompanies(companyIds))}</td>
+                    <td>${escapeHtml(labelDepartments(p.ma_pb_list)) || '<span class="text-muted">Chưa gán</span>'}</td>
+                    <td>${escapeHtml(p.dia_diem)}</td><td>${escapeHtml(p.chu_dau_tu)}</td><td>${escapeHtml(p.trang_thai)}</td>
+                    ${IS_ADMIN ? `<td class="text-nowrap">
+                        <button class="btn btn-sm btn-warning me-1" onclick="editProj('${escapeHtml(p.ma_ct)}')"><i class="fa-solid fa-pen"></i> Sửa</button>
+                        <button class="btn btn-sm btn-danger" onclick="delProj('${escapeHtml(p.ma_ct)}')"><i class="fa-solid fa-trash"></i></button>
+                    </td>` : ''}
                 </tr>`;
-            });
-            document.getElementById('tbl-project').innerHTML = h;
+            }).join('');
+        } catch (e) {
+            showTableMessage('tbl-project', colspan, e.message, 'text-danger');
         }
     }
-    function saveProject() {
+    async function saveProject() {
         const body = {
-            ma_ct: document.getElementById('p-id').value,
-            ten_ct: document.getElementById('p-name').value,
+            ma_ct: document.getElementById('p-id').value.trim(),
+            ten_ct: document.getElementById('p-name').value.trim(),
             ma_cty_list: Array.from(document.getElementById('p-cids').selectedOptions).map(option => option.value),
+            ma_pb_list: Array.from(document.getElementById('p-pids').selectedOptions).map(option => option.value).filter(Boolean),
             dia_diem: document.getElementById('p-loc').value,
             chu_dau_tu: document.getElementById('p-owner').value,
             trang_thai: document.getElementById('p-status').value
         };
         if(!body.ma_ct || !body.ten_ct) return alert("Vui lòng nhập Mã và Tên Công Trình!");
-        fetch('/api/project', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) })
-        .then(r => r.json())
-        .then(()=>{ resetFormProject(); loadProject(); });
+        try {
+            await postJson('/api/project', body);
+            resetFormProject();
+            loadProject();
+        } catch (e) {
+            alert(e.message);
+        }
     }
     function editProj(id) {
         const p = projData.find(item => item.ma_ct === id);
@@ -467,6 +788,7 @@
             Array.from(document.getElementById('p-cids').options).forEach(option => {
                 option.selected = selectedCompanyIds.includes(option.value);
             });
+            renderProjectDeptOptions(p.ma_pb_list || []);
             document.getElementById('p-loc').value = p.dia_diem || '';
             document.getElementById('p-owner').value = p.chu_dau_tu || '';
             document.getElementById('p-status').value = p.trang_thai || '';
@@ -476,41 +798,56 @@
         document.getElementById('p-id').disabled = false;
         document.getElementById('form-project').reset();
         Array.from(document.getElementById('p-cids').options).forEach(option => option.selected = false);
+        renderProjectDeptOptions([]);
     }
-    function delProj(id) {
-        if(confirm("Xóa công trình này?")) fetch('/api/project/'+id, {method:'DELETE'}).then(()=>loadProject());
+    async function delProj(id) {
+        if(!confirm("Xóa công trình này?")) return;
+        try {
+            await fetchJson('/api/project/' + encodeURIComponent(id), {method: 'DELETE'});
+            loadProject();
+        } catch (e) {
+            alert(e.message);
+        }
     }
 
     // --- HẠNG MỤC ---
     let itemData = [];
-    function loadItem() {
-        fetch('/api/item').then(r=>r.json()).then(data=>{
+    async function loadItem() {
+        const colspan = IS_ADMIN ? 6 : 5;
+        try {
+            const data = await fetchJson('/api/item');
             itemData = data;
-            let h = '';
-            data.forEach(i=>{
-                h += `<tr>
-                    <td><b>${i.ma_hm}</b></td><td>${i.ten_hm}</td><td>${i.ma_ct||''}</td><td>${Number(i.kinh_phi||0).toLocaleString('vi-VN')} VNĐ</td><td>${i.tien_do||''}</td>
-                    <td>
-                        <button class="btn btn-sm btn-warning me-1" onclick="editItem('${i.ma_hm}')"><i class="fa-solid fa-pen"></i> Sửa</button>
-                        <button class="btn btn-sm btn-danger" onclick="delItem('${i.ma_hm}')"><i class="fa-solid fa-trash"></i></button>
-                    </td>
-                </tr>`;
-            });
-            document.getElementById('tbl-item').innerHTML = h;
-        });
+            if (!data.length) {
+                return showTableMessage('tbl-item', colspan, 'Chưa có hạng mục nào');
+            }
+            document.getElementById('tbl-item').innerHTML = data.map(i => `
+                <tr>
+                    <td><b>${escapeHtml(i.ma_hm)}</b></td><td>${escapeHtml(i.ten_hm)}</td><td>${escapeHtml(i.ma_ct)}</td><td>${formatMoney(i.kinh_phi)} VNĐ</td><td>${escapeHtml(i.tien_do)}</td>
+                    ${IS_ADMIN ? `<td class="text-nowrap">
+                        <button class="btn btn-sm btn-warning me-1" onclick="editItem('${escapeHtml(i.ma_hm)}')"><i class="fa-solid fa-pen"></i> Sửa</button>
+                        <button class="btn btn-sm btn-danger" onclick="delItem('${escapeHtml(i.ma_hm)}')"><i class="fa-solid fa-trash"></i></button>
+                    </td>` : ''}
+                </tr>`).join('');
+        } catch (e) {
+            showTableMessage('tbl-item', colspan, e.message, 'text-danger');
+        }
     }
-    function saveItem() {
+    async function saveItem() {
         const body = {
-            ma_hm: document.getElementById('i-id').value,
-            ten_hm: document.getElementById('i-name').value,
-            ma_ct: document.getElementById('i-pid').value,
+            ma_hm: document.getElementById('i-id').value.trim(),
+            ten_hm: document.getElementById('i-name').value.trim(),
+            ma_ct: document.getElementById('i-pid').value.trim(),
             kinh_phi: document.getElementById('i-cost').value,
             tien_do: document.getElementById('i-prog').value
         };
         if(!body.ma_hm || !body.ten_hm) return alert("Vui lòng nhập Mã và Tên Hạng Mục!");
-        fetch('/api/item', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) })
-        .then(r => r.json())
-        .then(()=>{ resetFormItem(); loadItem(); });
+        try {
+            await postJson('/api/item', body);
+            resetFormItem();
+            loadItem();
+        } catch (e) {
+            alert(e.message);
+        }
     }
     function editItem(id) {
         const i = itemData.find(item => item.ma_hm === id);
@@ -527,55 +864,343 @@
         document.getElementById('i-id').disabled = false;
         document.getElementById('form-item').reset();
     }
-    function delItem(id) {
-        if(confirm("Xóa hạng mục này?")) fetch('/api/item/'+id, {method:'DELETE'}).then(()=>loadItem());
+    async function delItem(id) {
+        if(!confirm("Xóa hạng mục này?")) return;
+        try {
+            await fetchJson('/api/item/' + encodeURIComponent(id), {method: 'DELETE'});
+            loadItem();
+        } catch (e) {
+            alert(e.message);
+        }
     }
 
     // --- TRA CỨU ---
-    function loadSearchDropdown() {
-        fetch('/api/company').then(r => r.json()).then(data => {
-            let select = document.getElementById('search-cid');
-            select.innerHTML = '<option value="">-- Chọn Công Ty --</option>';
-            data.forEach(c => {
-                select.innerHTML += `<option value="${c.ma_cty}">${c.ma_cty} - ${c.ten_cty}</option>`;
-            });
-        });
+    async function loadSearchDropdown() {
+        const select = document.getElementById('search-cid');
+        try {
+            const data = await fetchJson('/api/company');
+            select.innerHTML = '<option value="">-- Chọn Công Ty --</option>' + data.map(c =>
+                `<option value="${escapeHtml(c.ma_cty)}">${escapeHtml(c.ma_cty)} - ${escapeHtml(c.ten_cty)}</option>`
+            ).join('');
+            // Giám đốc / nhân viên chỉ có công ty của mình: chọn sẵn
+            if (data.length === 1) select.value = data[0].ma_cty;
+        } catch (e) {
+            select.innerHTML = `<option value="">${escapeHtml(e.message)}</option>`;
+        }
     }
 
-    function performSearch() {
-        let maCty = document.getElementById('search-cid').value;
+    async function performSearch() {
+        const maCty = document.getElementById('search-cid').value;
         if (!maCty) return alert("Vui lòng chọn một công ty!");
 
-        fetch(`/api/search?ma_cty=${maCty}`)
-            .then(r => r.json())
-            .then(res => {
-                let tbody = document.getElementById('tbl-search-result');
-                tbody.innerHTML = '';
+        const tbody = document.getElementById('tbl-search-result');
+        const total = document.getElementById('search-total-money');
 
-                if (res.success && res.data && res.data.length > 0) {
-                    res.data.forEach(item => {
-                        let formattedCost = Number(item.kinh_phi || 0).toLocaleString('vi-VN') + ' VNĐ';
-                        tbody.innerHTML += `
-                            <tr>
-                                <td><b>${item.ten_ct}</b></td>
-                                <td>${item.ten_hm}</td>
-                                <td class="text-primary fw-bold">${formattedCost}</td>
-                                <td><span class="badge bg-info text-dark">${item.tien_do || '0%'}</span></td>
-                            </tr>
-                        `;
-                    });
-                    let totalFormatted = Number(res.total_money || 0).toLocaleString('vi-VN') + ' VNĐ';
-                    document.getElementById('search-total-money').innerText = `Tổng kinh phí: ${totalFormatted}`;
-                } else {
-                    tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Công ty này hiện chưa có hạng mục/công trình nào!</td></tr>`;
-                    document.getElementById('search-total-money').innerText = `Tổng kinh phí: 0 VNĐ`;
-                }
-            })
-            .catch(err => {
-                console.error("Lỗi tra cứu:", err);
-                alert("Đã xảy ra lỗi khi tra cứu!");
-            });
+        try {
+            const res = await fetchJson(`/api/search?ma_cty=${encodeURIComponent(maCty)}`);
+            if (res.data && res.data.length > 0) {
+                tbody.innerHTML = res.data.map(item => `
+                    <tr>
+                        <td><b>${escapeHtml(item.ten_ct)}</b></td>
+                        <td>${escapeHtml(item.ten_hm)}</td>
+                        <td class="text-primary fw-bold">${formatMoney(item.kinh_phi)} VNĐ</td>
+                        <td><span class="badge bg-info text-dark">${escapeHtml(item.tien_do || '0%')}</span></td>
+                    </tr>`).join('');
+                total.innerText = `Tổng kinh phí: ${formatMoney(res.total_money)} VNĐ`;
+            } else {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">Công ty này hiện chưa có hạng mục/công trình nào!</td></tr>`;
+                total.innerText = `Tổng kinh phí: 0 VNĐ`;
+            }
+        } catch (e) {
+            console.error("Lỗi tra cứu:", e);
+            tbody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">${escapeHtml(e.message)}</td></tr>`;
+            total.innerText = `Tổng kinh phí: 0 VNĐ`;
+        }
     }
+
+    // --- TỔNG QUAN & BÁO CÁO (CHỦ TỊCH) ---
+    let overviewCache = null;
+
+    async function getOverview(force) {
+        if (!overviewCache || force) {
+            overviewCache = await fetchJson('/api/overview');
+        }
+        return overviewCache;
+    }
+
+    function progressBar(value) {
+        if (value === null || value === undefined) {
+            return '<span class="text-muted small">Chưa có số liệu</span>';
+        }
+        const cls = value >= 100 ? 'bg-success' : value >= 50 ? 'bg-primary' : 'bg-warning';
+        return `<div class="progress" style="height: 18px;" role="progressbar" aria-valuenow="${value}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar ${cls}" style="width: ${value}%">${value}%</div>
+                </div>`;
+    }
+
+    async function loadOverview() {
+        const kpis = document.getElementById('overview-kpis');
+        if (!kpis) return;
+        try {
+            const data = await getOverview(true);
+            const t = data.totals;
+            const cards = [
+                ['fa-building', 'Công ty', t.companies],
+                ['fa-sitemap', 'Phòng ban', t.departments],
+                ['fa-helmet-safety', 'Công trình', t.projects],
+                ['fa-list-check', 'Hạng mục', t.items],
+                ['fa-sack-dollar', 'Tổng kinh phí (VNĐ)', formatMoney(t.total_budget)]
+            ];
+            kpis.innerHTML = cards.map(([icon, label, value]) => `
+                <div class="col-6 col-md">
+                    <div class="card kpi-card p-3 h-100">
+                        <div class="kpi-label"><i class="fa-solid ${icon} me-1"></i>${label}</div>
+                        <div class="kpi-value">${value}</div>
+                    </div>
+                </div>`).join('');
+
+            const totalProjects = t.projects || 1;
+            document.getElementById('overview-status').innerHTML = data.by_status.length
+                ? data.by_status.map(s => {
+                    const pct = Math.round(s.so_luong * 100 / totalProjects);
+                    return `<div class="mb-2">
+                        <div class="d-flex justify-content-between small"><span>${escapeHtml(s.trang_thai)}</span><span>${s.so_luong} công trình</span></div>
+                        <div class="progress" style="height: 10px;"><div class="progress-bar" style="width: ${pct}%"></div></div>
+                    </div>`;
+                }).join('')
+                : '<div class="text-muted">Chưa có công trình nào</div>';
+
+            document.getElementById('overview-progress').innerHTML = data.projects.length
+                ? data.projects.map(p => `
+                    <div class="mb-2">
+                        <div class="d-flex justify-content-between small">
+                            <span><b>${escapeHtml(p.ma_ct)}</b> - ${escapeHtml(p.ten_ct)}</span>
+                            <span class="text-muted">${formatMoney(p.kinh_phi)} VNĐ</span>
+                        </div>
+                        ${progressBar(p.tien_do_tb)}
+                    </div>`).join('')
+                : '<div class="text-muted">Chưa có công trình nào</div>';
+        } catch (e) {
+            kpis.innerHTML = `<div class="col-12 text-center text-danger">${escapeHtml(e.message)}</div>`;
+        }
+    }
+
+    async function loadReports() {
+        try {
+            const data = await getOverview(true);
+            document.getElementById('tbl-report-company').innerHTML = data.companies.length
+                ? data.companies.map(c => `
+                    <tr>
+                        <td><b>${escapeHtml(c.ma_cty)}</b></td><td>${escapeHtml(c.ten_cty)}</td>
+                        <td class="text-end">${c.so_phong_ban}</td><td class="text-end">${c.so_cong_trinh}</td>
+                        <td class="text-end">${formatMoney(c.kinh_phi)}</td>
+                    </tr>`).join('')
+                : '<tr><td colspan="5" class="text-center text-muted">Chưa có công ty nào</td></tr>';
+
+            document.getElementById('tbl-report-project').innerHTML = data.projects.length
+                ? data.projects.map(p => `
+                    <tr>
+                        <td><b>${escapeHtml(p.ma_ct)}</b></td><td>${escapeHtml(p.ten_ct)}</td>
+                        <td>${escapeHtml(p.cong_ty)}</td><td>${escapeHtml(p.trang_thai)}</td>
+                        <td class="text-end">${p.so_hang_muc}</td>
+                        <td class="text-end">${formatMoney(p.kinh_phi)}</td>
+                        <td class="text-end">${p.tien_do_tb === null ? '-' : p.tien_do_tb + '%'}</td>
+                    </tr>`).join('')
+                : '<tr><td colspan="7" class="text-center text-muted">Chưa có công trình nào</td></tr>';
+
+            document.getElementById('report-total-budget').innerText = formatMoney(data.totals.total_budget);
+        } catch (e) {
+            showTableMessage('tbl-report-project', 7, e.message, 'text-danger');
+        }
+    }
+
+    // ==========================================
+    // QUAN LY TAI KHOAN - ADMIN
+    // ==========================================
+
+    let adminOrganizations = {
+        companies: [],
+        departments: []
+    };
+
+    const ROLE_LABELS = {
+        admin: 'Quản trị viên',
+        chairman: 'Chủ tịch',
+        director: 'Giám đốc',
+        employee: 'Nhân viên'
+    };
+
+    const STATUS_BADGES = {
+        pending: '<span class="badge bg-warning text-dark">Chờ duyệt</span>',
+        active: '<span class="badge bg-success">Hoạt động</span>',
+        suspended: '<span class="badge bg-danger">Đã khóa</span>'
+    };
+
+    async function loadAdminUsers() {
+        const tbody = document.getElementById('tbl-admin-users');
+
+        if (!tbody) return;
+
+        showTableMessage('tbl-admin-users', 7, 'Đang tải danh sách tài khoản...', '');
+
+        try {
+            const [userData, orgData] = await Promise.all([
+                fetchJson('/api/admin/users'),
+                fetchJson('/api/admin/organizations')
+            ]);
+
+            adminOrganizations = orgData;
+
+            if (!userData.users.length) {
+                return showTableMessage('tbl-admin-users', 7, 'Chưa có tài khoản nào');
+            }
+
+            tbody.innerHTML = userData.users.map(user => {
+                const isPending = user.status === 'pending';
+
+                const roleOptions = [
+                    ['chairman', 'Chủ tịch'],
+                    ['director', 'Giám đốc'],
+                    ['employee', 'Nhân viên']
+                ];
+
+                const companyOptions = adminOrganizations.companies.map(c => `
+                    <option value="${escapeHtml(c.ma_cty)}"
+                        ${user.company_id === c.ma_cty ? 'selected' : ''}>
+                        ${escapeHtml(c.ten_cty)}
+                    </option>
+                `).join('');
+
+                const departmentOptions = adminOrganizations.departments
+                    .filter(d => !user.company_id || d.ma_cty === user.company_id)
+                    .map(d => `
+                        <option value="${escapeHtml(d.ma_pb)}"
+                            ${user.department_id === d.ma_pb ? 'selected' : ''}>
+                            ${escapeHtml(d.ten_pb)}
+                        </option>
+                    `).join('');
+
+                return `
+                    <tr>
+                        <td>${escapeHtml(user.full_name)}</td>
+                        <td>${escapeHtml(user.email)}</td>
+
+                        <td>
+                            ${isPending ? `
+                                <select class="form-select form-select-sm"
+                                    id="role-${user.id}">
+                                    ${roleOptions.map(([value, label]) => `
+                                        <option value="${value}" ${user.role === value ? 'selected' : ''}>${label}</option>
+                                    `).join('')}
+                                </select>
+                            ` : escapeHtml(ROLE_LABELS[user.role] || user.role)}
+                        </td>
+
+                        <td>
+                            ${isPending ? `
+                                <select class="form-select form-select-sm"
+                                    id="company-${user.id}"
+                                    onchange="updateUserDepartments(${user.id})">
+                                    <option value="">-- Chọn công ty --</option>
+                                    ${companyOptions}
+                                </select>
+                            ` : escapeHtml(user.company_name || 'Chưa gán')}
+                        </td>
+
+                        <td>
+                            ${isPending ? `
+                                <select class="form-select form-select-sm"
+                                    id="department-${user.id}">
+                                    <option value="">-- Chọn phòng ban --</option>
+                                    ${departmentOptions}
+                                </select>
+                            ` : escapeHtml(user.department_name || 'Chưa gán')}
+                        </td>
+
+                        <td>${STATUS_BADGES[user.status] || escapeHtml(user.status)}</td>
+
+                        <td class="text-nowrap">
+                            ${isPending ? `
+                                <button class="btn btn-success btn-sm"
+                                    onclick="approveUser(${user.id})">
+                                    Duyệt
+                                </button>
+
+                                <button class="btn btn-danger btn-sm"
+                                    onclick="rejectUser(${user.id})">
+                                    Từ chối
+                                </button>
+                            ` : `
+                                <span class="badge bg-secondary">Đã xử lý</span>
+                            `}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+        } catch (error) {
+            console.error('Lỗi tải người dùng:', error);
+            showTableMessage('tbl-admin-users', 7, error.message, 'text-danger');
+        }
+    }
+
+    // Lọc phòng ban theo công ty
+    function updateUserDepartments(userId) {
+        const companySelect = document.getElementById(`company-${userId}`);
+        const departmentSelect = document.getElementById(`department-${userId}`);
+
+        const companyId = companySelect.value;
+
+        const departments = adminOrganizations.departments.filter(
+            d => d.ma_cty === companyId
+        );
+
+        departmentSelect.innerHTML = `
+            <option value="">-- Chọn phòng ban --</option>
+            ${departments.map(d => `
+                <option value="${escapeHtml(d.ma_pb)}">${escapeHtml(d.ten_pb)}</option>
+            `).join('')}
+        `;
+    }
+
+    // Duyệt tài khoản
+    async function approveUser(userId) {
+        const role = document.getElementById(`role-${userId}`).value;
+        const companyId = document.getElementById(`company-${userId}`).value;
+        const departmentId = document.getElementById(`department-${userId}`).value;
+
+        if (!confirm('Bạn có chắc chắn muốn duyệt tài khoản này?')) return;
+
+        try {
+            await postJson(`/api/admin/users/${userId}/approve`, {
+                role: role,
+                company_id: companyId || null,
+                department_id: departmentId || null
+            });
+
+            alert('Đã duyệt tài khoản thành công!');
+            loadAdminUsers();
+
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
+    // Từ chối tài khoản
+    async function rejectUser(userId) {
+        if (!confirm('Bạn có chắc chắn muốn từ chối tài khoản này?')) return;
+
+        try {
+            await fetchJson(`/api/admin/users/${userId}/reject`, { method: 'POST' });
+
+            alert('Đã từ chối tài khoản!');
+            loadAdminUsers();
+
+        } catch (error) {
+            alert(error.message);
+        }
+    }
+
 </script>
 </body>
 </html>

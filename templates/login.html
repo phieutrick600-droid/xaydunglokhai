@@ -12,6 +12,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            padding: 16px;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
         .auth-card {
@@ -21,6 +22,9 @@
             width: 100%;
             max-width: 420px;
             padding: 30px;
+        }
+        @media (max-width: 575.98px) {
+            .auth-card { padding: 22px 18px; }
         }
         .nav-pills .nav-link.active {
             background-color: #1e3c72;
@@ -127,52 +131,95 @@
         alertBox.classList.remove('d-none');
     }
 
-    // XỬ LÝ ĐĂNG KÝ
-    document.getElementById('form-register').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = document.getElementById('reg-email').value;
-        const password = document.getElementById('reg-password').value;
+// XỬ LÝ ĐĂNG KÝ
+document.getElementById('form-register').addEventListener('submit', async (e) => {
+    e.preventDefault();
 
-        try {
-            await createUserWithEmailAndPassword(auth, email, password);
-            showAlert("Đăng ký thành công! Hãy chuyển sang tab Đăng Nhập.", "success");
-            
-            // Chuyển sang tab đăng nhập tự động
-            const loginTab = new bootstrap.Tab(document.getElementById('pills-login-tab'));
-            loginTab.show();
-            document.getElementById('login-email').value = email;
-        } catch (error) {
-            showAlert("Lỗi đăng ký: " + error.message);
+    const fullName = document.getElementById('reg-fullname').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+
+    try {
+        const userCredential = await createUserWithEmailAndPassword(
+            auth, email, password
+        );
+
+        const idToken = await userCredential.user.getIdToken();
+
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                idToken: idToken,
+                full_name: fullName
+            })
+        });
+
+        const result = await res.json();
+
+        if (!res.ok) {
+            throw new Error(result.message || 'Không thể tạo hồ sơ tài khoản');
         }
-    });
 
-    // XỬ LÝ ĐĂNG NHẬP
-    document.getElementById('form-login').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const email = document.getElementById('login-email').value;
-        const password = document.getElementById('login-password').value;
+        showAlert(
+            "Đăng ký thành công! Tài khoản đang chờ Admin phê duyệt.",
+            "success"
+        );
 
-        try {
-            const userCredential = await signInWithEmailAndPassword(auth, email, password);
-            
-            // Đồng bộ trạng thái về Flask Session
-            const res = await fetch('/set-session', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: userCredential.user.email })
-            });
+        document.getElementById('form-register').reset();
 
-            if (res.ok) {
-                showAlert("Đăng nhập thành công! Đang chuyển giao diện...", "success");
-                setTimeout(() => {
-                    window.location.href = "/";
-                }, 500);
-            }
-        } catch (error) {
-            showAlert("Đăng nhập thất bại: Kiểm tra lại Email/Mật khẩu hoặc Tạo tài khoản trước!");
+        const loginTab = new bootstrap.Tab(
+            document.getElementById('pills-login-tab')
+        );
+        loginTab.show();
+
+        document.getElementById('login-email').value = email;
+
+    } catch (error) {
+        showAlert("Lỗi đăng ký: " + error.message);
+    }
+});
+
+
+// XỬ LÝ ĐĂNG NHẬP
+document.getElementById('form-login').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    try {
+        const userCredential = await signInWithEmailAndPassword(
+            auth, email, password
+        );
+
+        const idToken = await userCredential.user.getIdToken();
+
+        const res = await fetch('/set-session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ idToken: idToken })
+        });
+
+        const result = await res.json();
+
+        if (!res.ok) {
+            throw new Error(result.message || 'Tài khoản chưa được cấp quyền');
         }
-    });
+
+        showAlert("Đăng nhập thành công!", "success");
+
+        setTimeout(() => {
+            window.location.href = "/";
+        }, 500);
+
+    } catch (error) {
+    console.error("FIREBASE LOGIN ERROR:", error.code, error.message);
+    showAlert("Đăng nhập thất bại: " + error.message);
+}
+});
+
 </script>
 
 </body>
-</html>
+</html>
